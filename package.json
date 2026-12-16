@@ -1,0 +1,8 @@
+{
+  "name": "khetisaathi",
+  "private": true,
+  "description": "KhetiSaathi Smart Farming Assistant - Netlify version",
+  "dependencies": {
+    "@google/genai": "^1.0.0"
+  }
+}

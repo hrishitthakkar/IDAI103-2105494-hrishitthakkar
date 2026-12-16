@@ -1,5 +1,11 @@
 // KhetiSaathi – Netlify Function that calls the Gemini API.
-// The API key stays on the server (env var GEMINI_API_KEY), never in the browser.
+// The key stays on the server and never reaches the browser.
+//
+// Key order:
+// 1. API_KEY  – your own Gemini key from aistudio.google.com (set in Netlify > Keys and secrets)
+// 2. Otherwise the SDK uses Netlify AI Gateway's injected GEMINI_API_KEY + GOOGLE_GEMINI_BASE_URL
+
+import { GoogleGenAI } from "@google/genai";
 
 const SYSTEM_PROMPT = `You are KhetiSaathi, a friendly farming advisor for small farmers.
 Rules:
@@ -19,14 +25,15 @@ Rules:
 const ALLOWED_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-1.5-flash"];
 const LENGTHS = { Short: 500, Medium: 900, Detailed: 1500 };
 
+function makeClient() {
+  const ownKey = Netlify.env.get("API_KEY");
+  if (ownKey) return new GoogleGenAI({ apiKey: ownKey.trim().replace(/^["']|["']$/g, "") });
+  return new GoogleGenAI({}); // Netlify AI Gateway credentials
+}
+
 export default async (req) => {
   if (req.method !== "POST") {
     return Response.json({ error: "Use POST" }, { status: 405 });
-  }
-
-  const key = Netlify.env.get("GEMINI_API_KEY");
-  if (!key) {
-    return Response.json({ error: "GEMINI_API_KEY is not set in Netlify environment variables." }, { status: 500 });
   }
 
   let body;
@@ -43,7 +50,7 @@ export default async (req) => {
 
   const model = ALLOWED_MODELS.includes(body.model) ? body.model : "gemini-2.5-flash";
   const temperature = Math.min(1, Math.max(0, Number(body.temperature ?? 0.3)));
-  const maxTokens = LENGTHS[body.length] ?? 900;
+  const maxOutputTokens = LENGTHS[body.length] ?? 900;
 
   const prompt =
     `Farmer location: ${region}, ${country}\n` +
@@ -53,24 +60,19 @@ export default async (req) => {
     `Farming preferences: ${prefs.length ? prefs.join(", ") : "none"}\n` +
     `Question: ${question}`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens },
-    }),
-  });
+  const config = { systemInstruction: SYSTEM_PROMPT, temperature, maxOutputTokens };
+  // Gemini 2.5 models "think" by default, which uses up the token budget. Turn it off for short, fast answers.
+  if (model.startsWith("gemini-2.5")) config.thinkingConfig = { thinkingBudget: 0 };
 
-  const data = await res.json();
-  if (!res.ok) {
-    return Response.json({ error: data?.error?.message || "Gemini request failed" }, { status: 502 });
+  try {
+    const ai = makeClient();
+    const result = await ai.models.generateContent({ model, contents: prompt, config });
+    const answer = result.text;
+    return Response.json({ answer: answer || "Gemini didn't return an answer. Try again." });
+  } catch (e) {
+    const msg = String(e?.message || e);
+    return Response.json({ error: msg.slice(0, 300) }, { status: 502 });
   }
-
-  const answer = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-  return Response.json({ answer: answer || "Gemini didn't return an answer. Try again." });
 };
 
 export const config = { path: "/api/advice" };
