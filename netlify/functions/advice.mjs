@@ -22,7 +22,7 @@ Rules:
 - If you are not sure about something local, say so and suggest the farmer check with the local agriculture office.
 - Do not make up statistics, prices or government schemes.`;
 
-const ALLOWED_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.1-flash-lite"];
+const ALLOWED_MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
 const LENGTHS = { Short: 1500, Medium: 2500, Detailed: 4000 };
 
 function makeClient() {
@@ -48,7 +48,7 @@ export default async (req) => {
     return Response.json({ error: "Region and question are required." }, { status: 400 });
   }
 
-  const model = ALLOWED_MODELS.includes(body.model) ? body.model : "gemini-flash-latest";
+  const model = ALLOWED_MODELS.includes(body.model) ? body.model : "gemini-3.5-flash";
   const temperature = Math.min(1, Math.max(0, Number(body.temperature ?? 0.3)));
   const maxOutputTokens = LENGTHS[body.length] ?? 2500;
 
