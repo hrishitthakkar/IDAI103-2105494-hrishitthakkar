@@ -22,8 +22,8 @@ Rules:
 - If you are not sure about something local, say so and suggest the farmer check with the local agriculture office.
 - Do not make up statistics, prices or government schemes.`;
 
-const ALLOWED_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-1.5-flash"];
-const LENGTHS = { Short: 500, Medium: 900, Detailed: 1500 };
+const ALLOWED_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.1-flash-lite"];
+const LENGTHS = { Short: 1500, Medium: 2500, Detailed: 4000 };
 
 function makeClient() {
   const ownKey = Netlify.env.get("API_KEY");
@@ -48,9 +48,9 @@ export default async (req) => {
     return Response.json({ error: "Region and question are required." }, { status: 400 });
   }
 
-  const model = ALLOWED_MODELS.includes(body.model) ? body.model : "gemini-2.5-flash";
+  const model = ALLOWED_MODELS.includes(body.model) ? body.model : "gemini-flash-latest";
   const temperature = Math.min(1, Math.max(0, Number(body.temperature ?? 0.3)));
-  const maxOutputTokens = LENGTHS[body.length] ?? 900;
+  const maxOutputTokens = LENGTHS[body.length] ?? 2500;
 
   const prompt =
     `Farmer location: ${region}, ${country}\n` +
@@ -61,8 +61,6 @@ export default async (req) => {
     `Question: ${question}`;
 
   const config = { systemInstruction: SYSTEM_PROMPT, temperature, maxOutputTokens };
-  // Gemini 2.5 models "think" by default, which uses up the token budget. Turn it off for short, fast answers.
-  if (model.startsWith("gemini-2.5")) config.thinkingConfig = { thinkingBudget: 0 };
 
   try {
     const ai = makeClient();
