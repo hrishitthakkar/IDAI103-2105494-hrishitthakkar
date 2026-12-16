@@ -3,7 +3,9 @@
 **CRS Artificial Intelligence · Generative AI (IDAI103) · Formative Assessment 2**
 Hrishit Thakkar · Student ID 2105494
 
-🔗 **Live app:** [paste your Streamlit Cloud link here]
+🌐 **Live website:** [khetisaathi-hrishit.netlify.app](https://khetisaathi-hrishit.netlify.app) – this is the live link of the KhetiSaathi website, hosted on Netlify
+
+🔗 **Streamlit app:** [paste your Streamlit Cloud link here]
 
 KhetiSaathi is the working version of the Smart Farming Assistant I planned in FA-1 for AgroNova. Farmers in India, Ghana and Canada enter their location, crop, crop stage and preferences. The app sends this to the Gemini API and shows clear, step-by-step advice, with a short "why" under every tip.
 
@@ -96,6 +98,18 @@ At first Gemini gave long paragraphs that were hard to scan. To fix this I added
 [Add screenshots of: the home screen, an answer, the feedback checklist, and the app on a phone]
 
 ---
+
+## Live website (Netlify)
+
+The live website is at **https://khetisaathi-hrishit.netlify.app**. It has the same features as the Streamlit app: the inputs, example prompts, model settings, formatted Gemini answers, feedback checklist, usage counter and CSV test log.
+
+| File | What it does |
+| --- | --- |
+| `web/index.html` | The website people see |
+| `netlify/functions/advice.mjs` | Calls the Gemini API on the server, so the API key stays hidden |
+| `netlify.toml` | Tells Netlify where the website and function are |
+
+The site redeploys by itself every time new code is pushed to `main`.
 
 ## Run it locally
 
